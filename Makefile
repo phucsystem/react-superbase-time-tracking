@@ -1,4 +1,4 @@
-.PHONY: dev prod dev-build prod-build dev-down prod-down logs clean db-init db-init-sql init-admin-user
+.PHONY: dev prod dev-build prod-build dev-down prod-down logs clean db-init db-init-sql init-admin-user db-backup-prod
 
 # Development commands
 dev:
@@ -72,6 +72,11 @@ db-restore:
 	docker compose exec -T supabase-db psql -U postgres -c "CREATE DATABASE supabase;"
 	docker compose exec -T supabase-db psql -U postgres -d supabase < "$$f"
 
+db-backup-prod:
+	@echo "Creating production database backup (using Docker with PostgreSQL 15)..."
+	@chmod +x ./scripts/supabase-backup-docker.sh
+	./scripts/supabase-backup-docker.sh || (echo "ERROR: Backup failed with exit code $$?"; exit 1)
+
 # Help
 help:
 	@echo "Available commands:"
@@ -89,6 +94,7 @@ help:
 	@echo "  db-init      - Initialize database from scratch"
 	@echo "  db-reset     - Reset development database"
 	@echo "  db-backup    - Backup development database"
+	@echo "  db-backup-prod - Backup production database using .env credentials"
 	@echo "  db-restore   - Restore development database from a backup file (usage: make db-restore f=backup_file.sql)"
 	@echo "  db-check     - Check database tables and sample data"
 	@echo "  db-init-sql  - Run init.sql on supabase-db"

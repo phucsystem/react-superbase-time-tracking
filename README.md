@@ -1,36 +1,24 @@
 # Time Tracking App
 
-A React TypeScript application with Supabase backend for tracking development vendor time by task.
+React TypeScript application for tracking development vendor time by task and project, with comprehensive analytics and cost tracking in VND.
 
-## Project Structure
+**Status**: Active Development | **Last Updated**: 2025-12-20
 
-```
-.
-├── web-ui/                    # React frontend application
-│   ├── src/                   # React source code
-│   ├── public/                # Static assets
-│   ├── Dockerfile.dev         # Development Docker configuration
-│   ├── Dockerfile.prod        # Production Docker configuration
-│   └── package.json           # Frontend dependencies
-├── supabase/                  # Supabase backend configuration
-│   ├── config.toml            # Supabase CLI configuration
-│   ├── migrations/            # Database migration files
-│   ├── seed.sql               # Sample data
-│   └── init.sql               # Legacy database setup
-├── docker-compose.yml         # Development environment
-├── docker-compose.prod.yml    # Production environment
-├── Makefile                   # Convenience commands
-├── .env.example           # Development environment variables
-└── README.md                  # Project documentation
-```
+## Quick Links
 
-## Features
+- **Project Overview & PDR**: See [docs/project-overview-pdr.md](docs/project-overview-pdr.md)
+- **Code Standards**: See [docs/code-standards.md](docs/code-standards.md)
+- **Codebase Summary**: See [docs/codebase-summary.md](docs/codebase-summary.md)
+- **System Architecture**: See [docs/system-architecture.md](docs/system-architecture.md)
 
-- **Task Management**: Create, edit, and delete tasks with project association
-- **Time Tracking**: Start/stop timers for tasks with real-time tracking
-- **Reporting**: View time reports by week/month with CSV export
-- **Docker Support**: Separate Docker configurations for development and production
-- **Supabase Integration**: Full local Supabase stack with Studio interface
+## Key Features
+
+- **Time Tracking**: Log hours in decimal format (0.25-24 hrs/entry) with date control
+- **Task Management**: CRUD for tasks with vendor-project associations
+- **Analytics Dashboard**: Weekly worklog charts, task breakdown, cost analysis
+- **Vendor Management**: Manage vendor profiles, hourly rates, project assignments
+- **Role-Based Access**: Admin, Manager, and Vendor roles with appropriate permissions
+- **Reports & Export**: Date range filtering, CSV export, cost calculation (VND)
 
 ## Quick Start
 
@@ -80,40 +68,37 @@ A React TypeScript application with Supabase backend for tracking development ve
    docker-compose -f docker-compose.prod.yml --env-file .env.production up --build
    ```
 
-## Available Commands
+## Commands
 
-### Using Make (Recommended)
+### Development
 
 ```bash
-# Development
+make setup-dev        # Copy .env.example → .env, then build
 make dev              # Start development environment
 make dev-build        # Build and start development
 make dev-down         # Stop development environment
+make logs             # Follow development logs
+make db-reset         # Reset development database
+make db-backup        # Backup PostgreSQL database
+make db-restore f=file.sql  # Restore from backup
+```
 
-# Production
+### Production
+
+```bash
 make prod             # Start production environment
 make prod-build       # Build and start production
 make prod-down        # Stop production environment
-
-# Utilities
-make logs             # Show development logs
-make logs-prod        # Show production logs
-make clean            # Clean up Docker resources
-make db-reset         # Reset development database
-make db-backup        # Backup development database
-make help             # Show all commands
+make logs-prod        # Follow production logs
+make db-backup-prod   # Backup production database (Docker-based, no version mismatch)
 ```
 
-### Using Docker Compose Directly
+### Utilities
 
 ```bash
-# Development
-docker-compose up --build
-docker-compose down
-
-# Production
-docker-compose -f docker-compose.prod.yml --env-file .env.production up --build
-docker-compose -f docker-compose.prod.yml down
+make init-admin-user  # Create admin user in local Supabase
+make clean            # Remove all Docker resources & volumes
+make help             # Show all available commands
 ```
 
 ## Development Features
@@ -135,72 +120,90 @@ The production environment provides:
 - **SSL Ready**: Optional nginx proxy configuration
 - **Scalable**: Designed for production deployment
 
-## Database Schema
+## Tech Stack
 
-The application uses the following main tables:
+- **Frontend**: React 18, TypeScript, Tailwind CSS, Vite, Recharts
+- **Backend**: Supabase (PostgreSQL + PostgREST + GoTrue Auth)
+- **Database**: PostgreSQL 15
+- **Infrastructure**: Docker, Docker Compose, Nginx
+- **CI/CD**: GitHub Actions
 
-- **vendors**: Store vendor/developer information
-- **tasks**: Store task details with vendor association  
-- **time_entries**: Store time tracking entries with duration
+## Database
 
-See `supabase/README.md` for detailed schema information.
+The application uses 5 core tables:
+- **vendors**: Vendor/developer profiles with hourly rates
+- **projects**: Project definitions with client association
+- **vendor_projects**: Many-to-many vendor-project assignments
+- **tasks**: Task definitions linked to vendors & projects
+- **time_entries**: Time tracking records with duration
 
-## Environment Variables
-
-- **VITE_SUPABASE_URL**: Your Supabase project URL
-- **VITE_SUPABASE_ANON_KEY**: Your Supabase anonymous key
-- **JWT_SECRET**: Secure JWT secret (32+ characters)
-- **POSTGRES_PASSWORD**: Secure database password
-- **SITE_URL**: Your domain URL
-- **SMTP_***: Email configuration for auth
-
-## Local Development (without Docker)
-
-```bash
-cd web-ui
-npm install
-npm run dev
-```
-
-Make sure to have PostgreSQL running and update the Supabase connection details.
+See [docs/system-architecture.md](docs/system-architecture.md) for complete schema details.
 
 ## Frontend Scripts
 
 Run from `web-ui/` directory:
 
-- `npm run dev`: Start development server
-- `npm run build`: Build for production
-- `npm run preview`: Preview production build
-- `npm run lint`: Run ESLint
-- `npm run typecheck`: Run TypeScript type checking
+```bash
+npm run dev        # Start development server (port 5173)
+npm run build      # Build for production
+npm run preview    # Preview production build
+npm run lint       # Run ESLint
+npm run typecheck  # Run TypeScript type checking
+```
 
-## Tech Stack
+## Environment Setup
 
-- **Frontend**: React 18, TypeScript, Tailwind CSS, Vite
-- **Backend**: Supabase (PostgreSQL + API + Auth)
-- **Icons**: Lucide React
-- **Date handling**: date-fns
-- **Routing**: React Router DOM
-- **Deployment**: Docker, Nginx
+Copy `.env.example` to `.env` for development:
 
-## Deployment
+```bash
+make setup-dev  # Automated setup
+# OR
+cp .env.example .env
+```
 
-### Using Your Own Supabase Project
-
-1. Create a project at [supabase.com](https://supabase.com)
-2. Run the migrations from `supabase/migrations/`
-3. Update `.env.production` with your project credentials
-4. Deploy using `make prod-build`
-
-### Using Local Supabase in Production
-
-The production Docker Compose includes a full Supabase stack that can be used for production deployments where you want to self-host everything.
+For production, create `.env.production` with:
+- `VITE_SUPABASE_URL`: Your Supabase project URL (or local instance)
+- `VITE_SUPABASE_ANON_KEY`: Supabase anonymous key
+- `JWT_SECRET`: Secure 32+ character secret
+- `POSTGRES_PASSWORD`: Secure database password
+- `SITE_URL`: Your domain URL
 
 ## Troubleshooting
 
-- **Port conflicts**: Modify ports in docker-compose files if needed
-- **Database issues**: Use `make db-reset` to reset development database
-- **Build failures**: Check environment variables and Docker logs
-- **Permission issues**: Ensure Docker has proper permissions
+| Issue | Solution |
+|-------|----------|
+| Port conflicts | Modify port mappings in docker-compose.yml |
+| Database issues | Run `make db-reset` to reset development DB |
+| Build failures | Check `.env` file and `make logs` for errors |
+| Services won't start | Ensure Docker daemon is running; check `docker ps` |
+| Hot reload not working | Verify volume mount in docker-compose.yml |
 
-For more help, check the logs with `make logs` or `make logs-prod`.
+Use `make logs` (dev) or `make logs-prod` (production) for detailed debugging.
+
+## Documentation
+
+Complete documentation available in the `docs/` directory:
+
+- **[project-overview-pdr.md](docs/project-overview-pdr.md)** - Project goals, features, roadmap, and requirements
+- **[code-standards.md](docs/code-standards.md)** - TypeScript, component patterns, naming conventions, testing
+- **[codebase-summary.md](docs/codebase-summary.md)** - Directory structure, architecture overview, file inventory
+- **[system-architecture.md](docs/system-architecture.md)** - System design, data flows, infrastructure, security
+
+## Contributing
+
+See [docs/code-standards.md](docs/code-standards.md) for:
+- Code style and naming conventions
+- Component architecture patterns
+- Testing requirements
+- Error handling best practices
+- Code review checklist
+
+## Known Issues & Improvements
+
+See [docs/code-standards.md#identified-improvements](docs/code-standards.md#identified-improvements) for:
+- Missing test suite (HIGH priority)
+- Error boundary implementation (HIGH priority)
+- RLS policy enforcement (HIGH priority)
+- Code splitting & lazy loading (MEDIUM)
+- Real-time sync (MEDIUM)
+- Accessibility improvements (MEDIUM)

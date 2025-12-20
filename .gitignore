@@ -1,6 +1,33 @@
+# Environment files
 .env
+.env.local
+.env*.local
+.env copy*
 
+# Backup files
+backups/
+*.sql
+*.sql.gz
+
+# Node modules
 /scripts/node_modules
 /scripts/package-lock.json
-
 /web-ui/node_modules
+
+# Plans and reports (workspace files)
+plan/*
+
+# Repomix output
+repomix-output.xml
+repomix-output.txt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
