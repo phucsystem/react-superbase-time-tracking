@@ -35,28 +35,28 @@ services:
     restart: unless-stopped
 
   # PostgreSQL Database
-  supabase-db:
-    image: postgres:15
-    container_name: supabase-db
-    environment:
-      POSTGRES_DB: supabase
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_PORT: 5432
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./supabase/init.sql:/docker-entrypoint-initdb.d/01-init.sql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
+  # supabase-db:
+  #   image: postgres:15
+  #   container_name: supabase-db
+  #   environment:
+  #     POSTGRES_DB: supabase
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  #     POSTGRES_PORT: 5432
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #     - ./supabase/init.sql:/docker-entrypoint-initdb.d/01-init.sql
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U postgres"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   restart: unless-stopped
 
   # PostgREST API
-  # supabase-rest:
+  supabase-rest:
     image: postgrest/postgrest:v11.2.2
     container_name: supabase-rest
     environment:
