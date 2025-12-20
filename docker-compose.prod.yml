@@ -11,7 +11,6 @@ services:
       - ./nginx/ssl:/etc/nginx/ssl
     depends_on:
       - app-prod
-      - supabase-rest
     restart: unless-stopped
 
   # Frontend Production Build
