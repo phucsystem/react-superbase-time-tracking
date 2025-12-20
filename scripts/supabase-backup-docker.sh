@@ -77,10 +77,8 @@ fi
 
 echo -e "${GREEN}Loading environment from: $ENV_FILE${NC}"
 
-# Load environment variables
-set -a
-source "$ENV_FILE"
-set +a
+# Load environment variables safely (handle special characters)
+export $(grep -v '^#' "$ENV_FILE" | sed 's/^\([^=]*\)=\(.*\)/\1="\2"/' | xargs)
 
 # Validate required environment variables
 if [ -z "$POSTGRES_USER" ]; then
@@ -117,6 +115,7 @@ echo "  Output: $BACKUP_FILE"
 echo ""
 
 # Run pg_dump using Docker with PostgreSQL 15
+# Note: --verbose output goes to stderr (terminal), SQL dump goes to stdout (file)
 if docker run --rm \
     -e PGPASSWORD="$POSTGRES_PASSWORD" \
     postgres:15 \
@@ -130,7 +129,7 @@ if docker run --rm \
     --if-exists \
     --no-owner \
     --no-privileges \
-    > "$BACKUP_FILE" 2>&1; then
+    > "$BACKUP_FILE"; then
 
   # Get file size
   BACKUP_SIZE=$(du -h "$BACKUP_FILE" | cut -f1)

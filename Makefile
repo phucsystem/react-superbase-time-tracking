@@ -1,4 +1,4 @@
-.PHONY: dev prod dev-build prod-build dev-down prod-down logs clean db-init db-init-sql init-admin-user db-backup-prod
+.PHONY: dev prod dev-build prod-build dev-down prod-down logs clean db-init db-init-sql init-admin-user db-backup-prod db-restore-prod migrate-to-hosted
 
 # Development commands
 dev:
@@ -63,19 +63,48 @@ db-backup:
 
 db-restore:
 	@if [ -z "$$f" ]; then \
-		echo "Usage: make db-restore f=backup_file.sql"; \
+		echo "Usage: make db-restore f=backup_file.sql or f=backup_file.sql.gz"; \
+		exit 1; \
+	fi; \
+	if [ ! -f "$$f" ]; then \
+		echo "Error: File $$f not found"; \
 		exit 1; \
 	fi; \
 	echo "Restoring database from $$f..."; \
-	docker-compose up supabase-db -d
-	docker compose exec -T supabase-db psql -U postgres -c "DROP DATABASE IF EXISTS supabase;"
-	docker compose exec -T supabase-db psql -U postgres -c "CREATE DATABASE supabase;"
-	docker compose exec -T supabase-db psql -U postgres -d supabase < "$$f"
+	echo "Stopping dependent services..."; \
+	docker compose stop supabase-auth supabase-rest supabase-meta supabase-studio app-dev; \
+	sleep 2; \
+	echo "Ensuring database is running..."; \
+	docker compose up supabase-db -d; \
+	sleep 3; \
+	echo "Dropping and recreating database..."; \
+	docker compose exec -T supabase-db psql -U postgres -c "DROP DATABASE IF EXISTS supabase;"; \
+	docker compose exec -T supabase-db psql -U postgres -c "CREATE DATABASE supabase;"; \
+	if echo "$$f" | grep -q '\.gz$$'; then \
+		echo "Decompressing $$f and restoring..."; \
+		gunzip -c "$$f" | docker compose exec -T supabase-db psql -U postgres -d supabase; \
+	else \
+		echo "Restoring uncompressed file..."; \
+		docker compose exec -T supabase-db psql -U postgres -d supabase < "$$f"; \
+	fi; \
+	echo "Applying API permissions..."; \
+	docker compose exec -T supabase-db psql -U postgres -d supabase -c "GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO anon, authenticated; GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;"; \
+	echo "Restore completed! Restarting services..."; \
+	docker compose up -d
 
 db-backup-prod:
 	@echo "Creating production database backup (using Docker with PostgreSQL 15)..."
 	@chmod +x ./scripts/supabase-backup-docker.sh
 	./scripts/supabase-backup-docker.sh || (echo "ERROR: Backup failed with exit code $$?"; exit 1)
+
+db-restore-prod:
+	@if [ -z "$$f" ]; then \
+		echo "Usage: make db-restore-prod f=backup_file.sql or f=backup_file.sql.gz"; \
+		exit 1; \
+	fi
+	@echo "Restoring production database (using Docker with PostgreSQL 15)..."
+	@chmod +x ./scripts/supabase-restore-docker.sh
+	./scripts/supabase-restore-docker.sh "$$f" || (echo "ERROR: Restore failed with exit code $$?"; exit 1)
 
 # Help
 help:
@@ -95,7 +124,8 @@ help:
 	@echo "  db-reset     - Reset development database"
 	@echo "  db-backup    - Backup development database"
 	@echo "  db-backup-prod - Backup production database using .env credentials"
-	@echo "  db-restore   - Restore development database from a backup file (usage: make db-restore f=backup_file.sql)"
+	@echo "  db-restore   - Restore development database from backup (usage: make db-restore f=backup_file.sql or f=backup_file.sql.gz)"
+	@echo "  db-restore-prod - Restore production database using .env credentials (usage: make db-restore-prod f=backup_file.sql.gz)"
 	@echo "  db-check     - Check database tables and sample data"
 	@echo "  db-init-sql  - Run init.sql on supabase-db"
 	@echo "  init-admin-user - Run admin user initialization script"

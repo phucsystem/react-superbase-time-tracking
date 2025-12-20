@@ -56,7 +56,7 @@ services:
     restart: unless-stopped
 
   # PostgREST API
-  supabase-rest:
+  # supabase-rest:
     image: postgrest/postgrest:v11.2.2
     container_name: supabase-rest
     environment:
