@@ -1,4 +1,4 @@
-.PHONY: dev prod dev-build prod-build dev-down prod-down logs clean db-init db-init-sql init-admin-user db-backup-prod db-restore-prod migrate-to-hosted
+.PHONY: dev prod dev-build prod-build dev-down prod-down logs clean db-init db-init-sql init-admin-user db-backup-prod db-restore-prod migrate-to-hosted frontend-dev frontend-dev-down frontend-logs
 
 # Development commands
 dev:
@@ -26,6 +26,24 @@ prod-down:
 	@echo "Stopping production environment..."
 	docker compose -f docker-compose.prod.yml down
 
+# Frontend-only commands (with Supabase Cloud)
+frontend-dev:
+	@echo "Starting frontend development with Supabase Cloud..."
+	@echo "Make sure .env has VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY"
+	docker compose -f docker-compose.frontend.yml up
+
+frontend-dev-build:
+	@echo "Building and starting frontend development with Supabase Cloud..."
+	docker compose -f docker-compose.frontend.yml up --build
+
+frontend-dev-down:
+	@echo "Stopping frontend development..."
+	docker compose -f docker-compose.frontend.yml down
+
+frontend-logs:
+	@echo "Showing frontend development logs..."
+	docker compose -f docker-compose.frontend.yml logs -f
+
 # Utility commands
 logs:
 	@echo "Showing logs for development environment..."
@@ -39,6 +57,7 @@ clean:
 	@echo "Cleaning up Docker resources..."
 	docker compose down -v
 	docker compose -f docker-compose.prod.yml down -v
+	docker compose -f docker-compose.frontend.yml down -v
 	docker system prune -f
 
 setup-dev:
@@ -109,17 +128,29 @@ db-restore-prod:
 # Help
 help:
 	@echo "Available commands:"
-	@echo "  dev          - Start development environment"
+	@echo ""
+	@echo "Self-Hosted Supabase (local development):"
+	@echo "  dev          - Start development environment (self-hosted Supabase)"
 	@echo "  dev-build    - Build and start development environment"
 	@echo "  dev-down     - Stop development environment"
-	@echo "  prod         - Start production environment"
+	@echo "  prod         - Start production environment (self-hosted)"
 	@echo "  prod-build   - Build and start production environment"
 	@echo "  prod-down    - Stop production environment"
 	@echo "  logs         - Show development logs"
 	@echo "  logs-prod    - Show production logs"
-	@echo "  clean        - Clean up Docker resources"
+	@echo ""
+	@echo "Frontend-Only (with Supabase Cloud):"
+	@echo "  frontend-dev       - Start frontend dev server (Vite hot reload + Supabase Cloud)"
+	@echo "  frontend-dev-build - Build and start frontend dev"
+	@echo "  frontend-dev-down  - Stop frontend dev"
+	@echo "  frontend-logs      - Show frontend dev logs"
+	@echo ""
+	@echo "Utilities:"
+	@echo "  clean        - Clean up all Docker resources"
 	@echo "  setup-dev    - Setup development environment"
 	@echo "  setup-prod   - Setup production environment"
+	@echo ""
+	@echo "Database:"
 	@echo "  db-init      - Initialize database from scratch"
 	@echo "  db-reset     - Reset development database"
 	@echo "  db-backup    - Backup development database"
@@ -129,6 +160,7 @@ help:
 	@echo "  db-check     - Check database tables and sample data"
 	@echo "  db-init-sql  - Run init.sql on supabase-db"
 	@echo "  init-admin-user - Run admin user initialization script"
+	@echo ""
 	@echo "  help         - Show this help message"
 
 init-admin-user:

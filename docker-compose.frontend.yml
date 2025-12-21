@@ -1,0 +1,30 @@
+# Frontend Development with Supabase Cloud
+# Usage: docker-compose -f docker-compose.frontend.yml up
+
+services:
+  # React Development Server (Vite)
+  app-frontend-dev:
+    build:
+      context: ./web-ui
+      dockerfile: Dockerfile.dev
+    container_name: time-tracking-frontend-dev
+    ports:
+      - "5173:5173"
+    volumes:
+      # Hot reload: mount source code
+      - ./web-ui:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      # Uses Supabase Cloud (from .env file)
+      - VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
+      - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5173"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# No volumes needed (no database)

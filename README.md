@@ -93,6 +93,15 @@ make logs-prod        # Follow production logs
 make db-backup-prod   # Backup production database (Docker-based, no version mismatch)
 ```
 
+### Frontend-Only (Supabase Cloud)
+
+```bash
+make frontend-dev       # Start frontend dev server (Vite hot reload + Supabase Cloud)
+make frontend-dev-build # Build and start frontend dev
+make frontend-dev-down  # Stop frontend dev
+make frontend-logs      # Show frontend dev logs
+```
+
 ### Utilities
 
 ```bash
@@ -153,7 +162,7 @@ npm run typecheck  # Run TypeScript type checking
 
 ## Environment Setup
 
-Copy `.env.example` to `.env` for development:
+### Local Development (Self-Hosted Supabase)
 
 ```bash
 make setup-dev  # Automated setup
@@ -161,12 +170,26 @@ make setup-dev  # Automated setup
 cp .env.example .env
 ```
 
-For production, create `.env.production` with:
-- `VITE_SUPABASE_URL`: Your Supabase project URL (or local instance)
-- `VITE_SUPABASE_ANON_KEY`: Supabase anonymous key
-- `JWT_SECRET`: Secure 32+ character secret
-- `POSTGRES_PASSWORD`: Secure database password
-- `SITE_URL`: Your domain URL
+This sets up self-hosted Supabase (7 Docker containers) at http://localhost:5173
+
+### Frontend-Only Testing (Supabase Cloud)
+
+```bash
+# Update .env with Supabase Cloud credentials
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhbGc...
+
+# Start frontend only
+make frontend-dev
+```
+
+See [docs/environment-setup-guide.md](docs/environment-setup-guide.md) for detailed guide.
+
+### Production (AWS Amplify)
+
+Reference `.env.example.production` for required variables. Add to AWS Amplify Console:
+- `VITE_SUPABASE_URL`: Supabase Cloud URL
+- `VITE_SUPABASE_ANON_KEY`: Supabase anon key
 
 ## Troubleshooting
 
@@ -188,6 +211,8 @@ Complete documentation available in the `docs/` directory:
 - **[code-standards.md](docs/code-standards.md)** - TypeScript, component patterns, naming conventions, testing
 - **[codebase-summary.md](docs/codebase-summary.md)** - Directory structure, architecture overview, file inventory
 - **[system-architecture.md](docs/system-architecture.md)** - System design, data flows, infrastructure, security
+- **[environment-setup-guide.md](docs/environment-setup-guide.md)** - Environment configuration (local/cloud/production)
+- **[testing-with-supabase-cloud.md](docs/testing-with-supabase-cloud.md)** - Frontend testing with Supabase Cloud
 
 ## Contributing
 
