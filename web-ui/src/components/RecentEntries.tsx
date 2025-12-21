@@ -3,9 +3,10 @@ import { TimeEntry } from '../types'
 
 interface RecentEntriesProps {
   entries: TimeEntry[]
+  loading?: boolean
 }
 
-const RecentEntries = ({ entries }: RecentEntriesProps) => {
+const RecentEntries = ({ entries, loading = false }: RecentEntriesProps) => {
   const formatDuration = (seconds: number | null | undefined) => {
     if (!seconds) return 'Running...'
     
@@ -16,6 +17,14 @@ const RecentEntries = ({ entries }: RecentEntriesProps) => {
       return `${hours}h ${minutes}m`
     }
     return `${minutes}m`
+  }
+
+  if (loading && entries.length === 0) {
+    return (
+      <div className="bg-white rounded-lg shadow p-6 text-center text-gray-500">
+        Loading recent entries...
+      </div>
+    )
   }
 
   if (entries.length === 0) {

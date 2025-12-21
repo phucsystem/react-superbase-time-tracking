@@ -1,77 +1,27 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Task } from '../types'
-import { supabase } from '../utils/supabase'
 import TaskForm from '../components/TaskForm'
 import TaskList from '../components/TaskList'
-import { useAuth } from '../hooks/useAuth'
+import PaginationComponent from '../components/PaginationComponent'
+import { usePaginatedTasks } from '../hooks/usePaginatedTasks'
+
+const ITEMS_PER_PAGE = 15
 
 const Tasks = () => {
-  const [tasks, setTasks] = useState<Task[]>([])
   const [showForm, setShowForm] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [vendorName, setVendorName] = useState<string | null>(null)
-  const { user } = useAuth();
+  const [currentPage, setCurrentPage] = useState(1)
 
-  useEffect(() => {
-    fetchTasks()
-  }, [])
-
-  const fetchTasks = async () => {
-    try {
-      let vendorId: string | undefined = undefined;
-      let fetchedVendorName: string | null = null;
-      if (user && user.user_metadata?.role === 'vendor') {
-        // Fetch vendor by user.email
-        const { data: vendorData, error: vendorError } = await supabase
-          .from('vendors')
-          .select('id, email, name')
-          .eq('email', user.email)
-          .single();
-        if (vendorError) throw vendorError;
-        vendorId = vendorData?.id;
-        fetchedVendorName = vendorData?.name || null;
-      }
-
-      setVendorName(fetchedVendorName);
-
-      // Fetch tasks with their time entries
-      const { data, error } = await supabase
-        .from('tasks')
-        .select(`
-          *,
-          vendors(name),
-          projects(name),
-          time_entries(task_id, duration)
-        `)
-        .order('created_at', { ascending: false })
-
-      if (error) throw error
-
-      // Process and aggregate
-      let tasksWithTotals = (data || []).map((task: any) => {
-        const totalTime = (task.time_entries || [])
-          .reduce((sum: number, entry: any) => sum + (entry.duration || 0), 0)
-
-        return {
-          ...task,
-          vendor_name: task.vendors?.name,
-          project_name: task.projects?.name,
-          total_time: totalTime
-        }
-      })
-      let filteredTasks = tasksWithTotals
-      if (vendorId) {
-        filteredTasks = filteredTasks.filter((task: Task & { vendor_id: string }) => task.vendor_id === vendorId);
-      }
-      setTasks(filteredTasks)
-    } catch (error) {
-      console.error('Error fetching tasks:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const {
+    tasks,
+    totalCount,
+    totalPages,
+    loading,
+    error,
+    vendorFilter,
+    refetch
+  } = usePaginatedTasks(currentPage, ITEMS_PER_PAGE)
 
   const handleAddTask = () => {
     setEditingTask(null)
@@ -86,31 +36,62 @@ const Tasks = () => {
   const handleTaskSaved = () => {
     setShowForm(false)
     setEditingTask(null)
-    fetchTasks()
+    setCurrentPage(1) // Reset to first page after save
+    refetch()
   }
 
   const handleDeleteTask = async (taskId: string) => {
     try {
+      const { supabase } = await import('../utils/supabase')
       const { error } = await supabase
         .from('tasks')
         .delete()
         .eq('id', taskId)
 
       if (error) throw error
-      fetchTasks()
+
+      // Adjust current page if deleting last item on page
+      const currentPageItems = tasks.length
+      const isFirstPage = currentPage === 1
+      const isLastPage = currentPage === totalPages
+
+      if (currentPageItems === 1 && !isFirstPage) {
+        setCurrentPage(currentPage - 1)
+      } else {
+        refetch()
+      }
     } catch (error) {
       console.error('Error deleting task:', error)
     }
   }
 
-  if (loading) {
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+  }
+
+  if (loading && tasks.length === 0) {
     return <div className="flex justify-center py-8">Loading...</div>
+  }
+
+  if (error) {
+    return (
+      <div className="flex justify-center py-8 text-red-600">
+        Error: {error}
+      </div>
+    )
   }
 
   return (
     <div className="max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Tasks</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Tasks {vendorFilter.vendorName && `- ${vendorFilter.vendorName}`}
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            Total: {totalCount} task{totalCount !== 1 ? 's' : ''}
+          </p>
+        </div>
         <button
           onClick={handleAddTask}
           className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center space-x-2"
@@ -132,6 +113,16 @@ const Tasks = () => {
         tasks={tasks}
         onEdit={handleEditTask}
         onDelete={handleDeleteTask}
+        loading={loading && currentPage !== 1}
+      />
+
+      <PaginationComponent
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        itemsPerPage={ITEMS_PER_PAGE}
+        onPageChange={handlePageChange}
+        loading={loading}
       />
     </div>
   )

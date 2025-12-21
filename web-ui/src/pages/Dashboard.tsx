@@ -3,6 +3,8 @@ import { Task, TimeEntry, TimeReport, Project, Vendor } from '../types'
 import { supabase } from '../utils/supabase'
 import TaskList from '../components/TaskList'
 import RecentEntries from '../components/RecentEntries'
+import PaginationComponent from '../components/PaginationComponent'
+import { usePaginatedRecentEntries } from '../hooks/usePaginatedRecentEntries'
 import { Calendar, Download } from 'lucide-react'
 import { format as formatDateFns, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths } from 'date-fns'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -12,7 +14,6 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 
 const Dashboard = () => {
   const [tasks, setTasks] = useState<Task[]>([])
-  const [recentEntries, setRecentEntries] = useState<TimeEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [reports, setReports] = useState<TimeReport[]>([])
   const [timeEntries, setTimeEntries] = useState<TimeEntry[]>([])
@@ -26,6 +27,20 @@ const Dashboard = () => {
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [activeTab, setActiveTab] = useState<'entries' | 'reports' | 'costs'>('entries')
 
+  // Add pagination state
+  const [entriesPage, setEntriesPage] = useState(1)
+  const ENTRIES_PER_PAGE = 10
+
+  // Use the paginated recent entries hook
+  const {
+    entries: recentEntries,
+    totalCount: entriesTotalCount,
+    totalPages: entriesTotalPages,
+    loading: entriesLoading,
+    error: entriesError,
+    refetch: refetchEntries
+  } = usePaginatedRecentEntries(entriesPage, ENTRIES_PER_PAGE)
+
   useEffect(() => {
     fetchData()
   }, [])
@@ -38,7 +53,7 @@ const Dashboard = () => {
     try {
       await Promise.all([
         fetchTasks(),
-        fetchRecentEntries(),
+        // fetchRecentEntries() is now handled by usePaginatedRecentEntries hook
       ])
     } finally {
       setLoading(false)
@@ -60,32 +75,7 @@ const Dashboard = () => {
     }
   }
 
-  const fetchRecentEntries = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('time_entries')
-        .select(`
-          *,
-          tasks (
-            title,
-            project,
-            project_id,
-            projects (
-              name
-            )
-          ),
-          vendors (name)
-        `)
-        .order('created_at', { ascending: false })
-        .limit(10)
-
-      if (error) throw error
-      setRecentEntries(data || [])
-    } catch (error) {
-      console.error('Error fetching recent entries:', error)
-    }
-  }
-
+  
   const getDateRange = () => {
     const now = new Date()
     switch (dateRange) {
@@ -295,8 +285,26 @@ const Dashboard = () => {
       </div>
       {activeTab === 'entries' && (
         <div>
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Time Entries</h2>
-          <RecentEntries entries={recentEntries} />
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
+            Recent Time Entries
+          </h2>
+
+          {entriesError && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-4 mb-4">
+              <div className="text-red-700">Error: {entriesError}</div>
+            </div>
+          )}
+
+          <RecentEntries entries={recentEntries} loading={entriesLoading} />
+
+          <PaginationComponent
+            currentPage={entriesPage}
+            totalPages={entriesTotalPages}
+            totalCount={entriesTotalCount}
+            itemsPerPage={ENTRIES_PER_PAGE}
+            onPageChange={setEntriesPage}
+            loading={entriesLoading}
+          />
         </div>
       )}
       {activeTab === 'reports' && (
