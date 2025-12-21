@@ -36,17 +36,32 @@ const Tasks = () => {
 
       setVendorName(fetchedVendorName);
 
+      // Fetch tasks with their time entries
       const { data, error } = await supabase
         .from('tasks')
-        .select(`*, vendors(name), projects(name)`)
+        .select(`
+          *,
+          vendors(name),
+          projects(name),
+          time_entries(task_id, duration)
+        `)
         .order('created_at', { ascending: false })
 
       if (error) throw error
-      let filteredTasks = (data || []).map((task: any) => ({
-        ...task,
-        vendor_name: task.vendors ? task.vendors.name : undefined,
-        project_name: task.projects ? task.projects.name : undefined,
-      }));
+
+      // Process and aggregate
+      let tasksWithTotals = (data || []).map((task: any) => {
+        const totalTime = (task.time_entries || [])
+          .reduce((sum: number, entry: any) => sum + (entry.duration || 0), 0)
+
+        return {
+          ...task,
+          vendor_name: task.vendors?.name,
+          project_name: task.projects?.name,
+          total_time: totalTime
+        }
+      })
+      let filteredTasks = tasksWithTotals
       if (vendorId) {
         filteredTasks = filteredTasks.filter((task: Task & { vendor_id: string }) => task.vendor_id === vendorId);
       }

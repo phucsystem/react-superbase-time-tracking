@@ -1,9 +1,10 @@
 import { Edit, Trash2 } from 'lucide-react'
 import { Task } from '../types'
 import { format } from 'date-fns'
+import { formatDuration } from '../utils/timeUtils'
 
 interface TaskListProps {
-  tasks: Task[]
+  tasks: (Task & { total_time?: number; vendor_name?: string; project_name?: string })[]
   onEdit: (task: Task) => void
   onDelete: (taskId: string) => void
 }
@@ -33,6 +34,9 @@ const TaskList = ({ tasks, onEdit, onDelete }: TaskListProps) => {
                 Vendor
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Total Time
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Created
               </th>
               <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -45,11 +49,13 @@ const TaskList = ({ tasks, onEdit, onDelete }: TaskListProps) => {
               <tr key={task.id} className="hover:bg-gray-50">
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="text-sm font-medium text-gray-900">
-                    {task.title}
+                    {task.title.length > 50 ? `${task.title.substring(0, 50)}...` : task.title}
                   </div>
                   {task.description && (
                     <div className="text-sm text-gray-500">
-                      {task.description}
+                      {task.description.length > 50
+                        ? `${task.description.substring(0, 50)}...`
+                        : task.description}
                     </div>
                   )}
                 </td>
@@ -58,6 +64,9 @@ const TaskList = ({ tasks, onEdit, onDelete }: TaskListProps) => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   {(task as any).vendors?.name || '-'}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {task.total_time ? formatDuration(task.total_time) : '-'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                   {format(new Date(task.created_at), 'MMM d, yyyy')}

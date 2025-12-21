@@ -35,6 +35,7 @@ export interface Task {
   created_at: string
   updated_at: string
   projects?: Project
+  total_time?: number // Total duration in seconds
 }
 
 export interface TimeEntry {

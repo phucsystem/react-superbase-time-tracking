@@ -6,7 +6,7 @@ interface RecentEntriesProps {
 }
 
 const RecentEntries = ({ entries }: RecentEntriesProps) => {
-  const formatDuration = (seconds: number | null) => {
+  const formatDuration = (seconds: number | null | undefined) => {
     if (!seconds) return 'Running...'
     
     const hours = Math.floor(seconds / 3600)
