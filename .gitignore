@@ -31,3 +31,4 @@ repomix-output.txt
 # OS
 .DS_Store
 Thumbs.db
+web-ui/dist/

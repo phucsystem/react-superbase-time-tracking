@@ -73,14 +73,15 @@ React TypeScript application for tracking development vendor time by task and pr
 ### Development
 
 ```bash
-make setup-dev        # Copy .env.example → .env, then build
-make dev              # Start development environment
-make dev-build        # Build and start development
-make dev-down         # Stop development environment
-make logs             # Follow development logs
-make db-reset         # Reset development database
-make db-backup        # Backup PostgreSQL database
+make setup-dev              # Copy .env.example → .env, then build
+make dev                    # Start development environment
+make dev-build              # Build and start development
+make dev-down               # Stop development environment
+make logs                   # Follow development logs
+make db-reset               # Reset development database
+make db-backup              # Backup PostgreSQL database
 make db-restore f=file.sql  # Restore from backup
+make dev-db-sync            # Sync local DB from prod (uses PROD_DB_* envs, SSL required)
 ```
 
 ### Production

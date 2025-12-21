@@ -80,6 +80,39 @@ db-backup:
 	@echo "Creating database backup..."
 	docker compose exec supabase-db pg_dump -U postgres supabase > backup_$(shell date +%Y%m%d_%H%M%S).sql
 
+# Sync local dev DB from prod (requires PROD_DB_* vars and SSL)
+dev-db-sync:
+	@echo "Syncing local dev DB from prod (will overwrite local supabase)..."
+	@if [ -z "$$PROD_DB_HOST" ] || [ -z "$$PROD_DB_PORT" ] || [ -z "$$PROD_DB_NAME" ] || [ -z "$$PROD_DB_USER" ] || [ -z "$$PROD_DB_PASSWORD" ] || [ -z "$$PROD_DB_SSLMODE" ]; then \
+		echo "Error: PROD_DB_* env vars required (HOST, PORT, NAME, USER, PASSWORD, SSLMODE)"; \
+		exit 1; \
+	fi
+	@echo "Stopping dependent services..."
+	docker compose stop supabase-auth supabase-rest supabase-meta supabase-studio app-dev || true
+	@echo "Ensuring database is running..."
+	docker compose up supabase-db -d
+	@sleep 3
+	@echo "Dumping prod database over SSL..."
+	PGPASSWORD="$$PROD_DB_PASSWORD" pg_dump \
+		-h "$$PROD_DB_HOST" -p "$$PROD_DB_PORT" -U "$$PROD_DB_USER" \
+		-d "$$PROD_DB_NAME" \
+		--format=custom \
+		--no-owner \
+		--no-privileges \
+		--sslmode="$$PROD_DB_SSLMODE" \
+		--file=/tmp/prod_dump_$(shell date +%Y%m%d_%H%M%S).dump
+	@export DUMP_FILE=$$(ls -t /tmp/prod_dump_*.dump | head -1); \
+	echo "Using dump: $$DUMP_FILE"; \
+	echo "Dropping and recreating local supabase database..."; \
+	docker compose exec -T supabase-db psql -U postgres -c "DROP DATABASE IF EXISTS supabase;"; \
+	docker compose exec -T supabase-db psql -U postgres -c "CREATE DATABASE supabase;"; \
+	echo "Restoring dump into local supabase..."; \
+	docker compose exec -T supabase-db pg_restore -U postgres -d supabase "$$DUMP_FILE"; \
+	echo "Re-applying API permissions..."; \
+	docker compose exec -T supabase-db psql -U postgres -d supabase -c "GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO anon, authenticated; GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role; GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;"; \
+	echo "Restarting services..."; \
+	docker compose up -d
+
 db-restore:
 	@if [ -z "$$f" ]; then \
 		echo "Usage: make db-restore f=backup_file.sql or f=backup_file.sql.gz"; \
