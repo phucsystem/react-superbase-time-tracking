@@ -19,7 +19,6 @@ const LogWorkForm = ({ taskId, vendorId, editingEntry, onSubmit, onCancel }: Log
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [showDatePicker, setShowDatePicker] = useState(false)
   const [workedDate, setWorkedDate] = useState<dayjs.Dayjs | null>(dayjs())
 
   useEffect(() => {
@@ -118,8 +117,10 @@ const LogWorkForm = ({ taskId, vendorId, editingEntry, onSubmit, onCancel }: Log
             <LocalizationProvider dateAdapter={AdapterDayjs}>
               <DatePicker
                 value={workedDate}
-                onChange={(date) => setWorkedDate(date)}
-                minDate={dayjs().subtract(2, 'day')}
+                onChange={(date) =>
+                  setWorkedDate(date == null ? null : dayjs(date))
+                }
+                minDate={editingEntry ? dayjs().subtract(365, 'day') : dayjs().subtract(2, 'day')}
                 maxDate={dayjs()}
                 slotProps={{
                   textField: {
